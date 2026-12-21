@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AllProgress, ChapterId } from "./data/types";
+import type { AllProgress, ChapterId } from "./data/types";
 import {
   CH1_CQS,
   CH1_GLOSSARY,
