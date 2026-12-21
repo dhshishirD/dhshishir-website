@@ -6,8 +6,10 @@ import {
   launchConfetti,
   playCelebrationSound,
   playCorrectSound,
+  playPopSound,
   playWrongSound,
 } from "../utils/soundFx";
+import GlossaryModal from "./GlossaryModal";
 
 export function McqCtuSection({
   mcqs,
@@ -288,6 +290,7 @@ export function CqSection({
 
 export function GlossarySection({ items }: { items: GlossaryItem[] }) {
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<GlossaryItem | null>(null);
   const filtered = items.filter((it) =>
     `${it.en} ${it.bn} ${it.simple} ${it.pc} ${it.prod}`
       .toLowerCase()
@@ -300,17 +303,21 @@ export function GlossarySection({ items }: { items: GlossaryItem[] }) {
         type="text"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="টার্ম খুঁজুন (বাংলা বা English)..."
+        placeholder="টার্ম খুঁজুন (বাংলা বা English) — ট্যাপ করলে অ্যানিমেটেড ভিজ্যুয়াল খুলবে..."
         className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs sm:text-sm"
       />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filtered.map((item) => (
-          <div
+          <button
             key={item.en}
-            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-1.5 text-xs"
+            onClick={() => {
+              playPopSound();
+              setSelected(item);
+            }}
+            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-1.5 text-xs text-left cursor-pointer hover:border-teal-500 transition"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400">
+              <span className="font-bold text-sm text-teal-700 dark:text-teal-400">
                 {item.en}
               </span>
               <span className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-semibold">
@@ -320,15 +327,15 @@ export function GlossarySection({ items }: { items: GlossaryItem[] }) {
             <div>
               <strong>সহজ অর্থ:</strong> {item.simple}
             </div>
-            <div>
-              <strong>আসল PC/বাস্তব ব্যবহার:</strong> {item.pc}
+            <div className="text-teal-700 dark:text-teal-400 font-semibold pt-0.5">
+              ✨ ট্যাপ করে অ্যানিমেটেড ভিজ্যুয়াল ও বিস্তারিত দেখো →
             </div>
-            <div className="text-slate-500 dark:text-slate-400">
-              <strong>কীভাবে তৈরি:</strong> {item.prod}
-            </div>
-          </div>
+          </button>
         ))}
       </div>
+      {selected && (
+        <GlossaryModal item={selected} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }
