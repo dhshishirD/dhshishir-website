@@ -167,4 +167,32 @@ export const CH2_GLOSSARY: GlossaryItem[] = [
     pc: "Google Drive, Gmail, Netflix ও Cloudflare Workers!",
     prod: "বিশ্বজুড়ে বিশাল ডেটা সেন্টারে ভার্চুয়ালাইজড সার্ভার দিয়ে তৈরি।",
   },
+  {
+    en: "Asynchronous vs Synchronous",
+    bn: "অ্যাসিনক্রোনাস বনাম সিনক্রোনাস",
+    simple: "অ্যাসিনক্রোনাস মানে ১ বাইট করে; সিনক্রোনাস মানে বড় ব্লক করে পাঠানো।",
+    pc: "কীবোর্ড থেকে টাইপ (Async) বনাম দুটি সার্ভারের ফাইল ট্রান্সফার (Sync)।",
+    prod: "Async-এ Start/Stop বিট; Sync-এ Clock সিগন্যাল ও Header/Trailer থাকে।",
+  },
+  {
+    en: "Bluetooth, Wi-Fi & WiMAX",
+    bn: "ব্লুটুথ, ওয়াই-ফাই ও ওয়াইম্যাক্স",
+    simple: "তারবিহীন নেটওয়ার্ক—ছোট থেকে বড় দূরত্বের জন্য।",
+    pc: "Bluetooth (10m PAN), Wi-Fi (100m LAN), WiMAX (50km MAN)।",
+    prod: "রেডিও ও মাইক্রোওয়েভ ট্রান্সসিভার চিপ (IEEE 802.15 / 802.11 / 802.16)।",
+  },
+  {
+    en: "Mesh & Ring Topology",
+    bn: "মেশ ও রিং টপোলজি",
+    simple: "Mesh-এ সবাই সবার সাথে যুক্ত; Ring-এ গোল বৃত্তে যুক্ত।",
+    pc: "Mesh ব্যাকআপ ইন্টারনেট রাউটিংয়ে; Ring পুরনো টোকেন-রিং ল্যানে।",
+    prod: "Mesh-এ n(n-1)/2 সংখ্যক ক্যাবল লাগে।",
+  },
+  {
+    en: "Modem",
+    bn: "মডেম (Modulator-Demodulator)",
+    simple: "ডিজিটালকে অ্যানালগ এবং অ্যানালগকে ডিজিটালে বদলায়।",
+    pc: "টেলিফোন বা ডিশ লাইন দিয়ে ইন্টারনেট আনার বক্স।",
+    prod: "ADC ও DAC সিগন্যাল কনভার্টার চিপ।",
+  },
 ];
