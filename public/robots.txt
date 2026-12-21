@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /ict
 
 Sitemap: https://dhshishir.com/sitemap.xml
