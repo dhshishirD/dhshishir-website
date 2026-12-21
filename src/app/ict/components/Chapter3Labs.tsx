@@ -55,6 +55,21 @@ export default function Chapter3Labs() {
   const [userAns, setUserAns] = useState("");
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
 
+  // Step-by-Step 2's Complement Practice
+  const [tcA, setTcA] = useState(14);
+  const [tcB, setTcB] = useState(6);
+  const [in1s, setIn1s] = useState("");
+  const [in2s, setIn2s] = useState("");
+  const [inSum, setInSum] = useState("");
+  const [tcResult, setTcResult] = useState<{
+    ok1: boolean;
+    ok2: boolean;
+    okSum: boolean;
+    exp1: string;
+    exp2: string;
+    expSum: string;
+  } | null>(null);
+
   const weights = [8, 4, 2, 1];
   const decimalOut = bits.reduce((acc, b, i) => acc + (b ? weights[i] : 0), 0);
 
@@ -114,6 +129,37 @@ export default function Chapter3Labs() {
     setProbNum(Math.floor(Math.random() * 55) + 8);
     setUserAns("");
     setCheckMsg(null);
+  };
+
+  const checkTwosPractice = () => {
+    const bBin = tcB.toString(2).padStart(8, "0");
+    const exp1 = bBin
+      .split("")
+      .map((c) => (c === "0" ? "1" : "0"))
+      .join("");
+    const exp2 = ((parseInt(exp1, 2) + 1) & 0xff).toString(2).padStart(8, "0");
+    const expSum = ((tcA + parseInt(exp2, 2)) & 0xff)
+      .toString(2)
+      .padStart(8, "0");
+    setTcResult({
+      ok1: in1s.trim().replace(/\s+/g, "") === exp1,
+      ok2: in2s.trim().replace(/\s+/g, "") === exp2,
+      okSum: inSum.trim().replace(/\s+/g, "") === expSum,
+      exp1,
+      exp2,
+      expSum,
+    });
+  };
+
+  const nextTwosProblem = () => {
+    const a = Math.floor(Math.random() * 25) + 10;
+    const b = Math.floor(Math.random() * (a - 3)) + 2;
+    setTcA(a);
+    setTcB(b);
+    setIn1s("");
+    setIn2s("");
+    setInSum("");
+    setTcResult(null);
   };
 
   return (
@@ -195,6 +241,79 @@ export default function Chapter3Labs() {
           </button>
         </div>
         {checkMsg && <p className="text-xs font-bold">{checkMsg}</p>}
+      </div>
+
+      {/* 2B. Step-by-Step 2's Complement Practice Checker */}
+      <div className="border border-emerald-200 dark:border-emerald-900 rounded-2xl p-4 sm:p-5 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-emerald-700 dark:text-emerald-300">
+            ২ক) ধাপে ধাপে ২-এর পরিপূরক চেকার (৮-বিট)
+          </h3>
+          <button
+            onClick={nextTwosProblem}
+            className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+          >
+            নতুন বিয়োগ দাও ↻
+          </button>
+        </div>
+        <p className="text-sm font-semibold">
+          প্রশ্ন: ২-এর পরিপূরক পদ্ধতিতে{" "}
+          <span className="font-mono">
+            {tcA} - {tcB}
+          </span>{" "}
+          নির্ণয় করো (সাহায্য:{" "}
+          <span className="font-mono text-xs">
+            +{tcA}={tcA.toString(2).padStart(8, "0")}, +{tcB}=
+            {tcB.toString(2).padStart(8, "0")}
+          </span>
+          )
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <input
+            type="text"
+            value={in1s}
+            onChange={(e) => setIn1s(e.target.value)}
+            placeholder={`ধাপ ১: ${tcB}-এর ১-এর পরিপূরক`}
+            className="px-3 py-1.5 rounded-lg border bg-white dark:bg-slate-900 font-mono"
+          />
+          <input
+            type="text"
+            value={in2s}
+            onChange={(e) => setIn2s(e.target.value)}
+            placeholder={`ধাপ ২: ${tcB}-এর ২-এর পরিপূরক`}
+            className="px-3 py-1.5 rounded-lg border bg-white dark:bg-slate-900 font-mono"
+          />
+          <input
+            type="text"
+            value={inSum}
+            onChange={(e) => setInSum(e.target.value)}
+            placeholder="ধাপ ৩: ৮-বিট যোগফল (ক্যারি বাদে)"
+            className="px-3 py-1.5 rounded-lg border bg-white dark:bg-slate-900 font-mono"
+          />
+        </div>
+        <button
+          onClick={checkTwosPractice}
+          className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+        >
+          সব ধাপ চেক করো ✓
+        </button>
+        {tcResult && (
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border text-xs font-mono space-y-1">
+            <div className={tcResult.ok1 ? "text-emerald-600" : "text-rose-600"}>
+              {tcResult.ok1 ? "✅" : "❌"} ১-এর পরিপূরক: সঠিক = {tcResult.exp1}
+            </div>
+            <div className={tcResult.ok2 ? "text-emerald-600" : "text-rose-600"}>
+              {tcResult.ok2 ? "✅" : "❌"} ২-এর পরিপূরক (-{tcB}): সঠিক ={" "}
+              {tcResult.exp2}
+            </div>
+            <div
+              className={tcResult.okSum ? "text-emerald-600" : "text-rose-600"}
+            >
+              {tcResult.okSum ? "✅" : "❌"} যোগফল ({tcA - tcB}): সঠিক ={" "}
+              {tcResult.expSum}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. Live Division Ladder & 2's Complement */}
