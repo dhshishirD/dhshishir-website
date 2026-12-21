@@ -7,10 +7,14 @@ export function McqCtuSection({
   mcqs,
   bestScore,
   onSaveScore,
+  onRecordMistake,
+  onClearMistake,
 }: {
   mcqs: McqQuestion[];
   bestScore: number;
   onSaveScore: (score: number, total: number) => void;
+  onRecordMistake?: (id: string) => void;
+  onClearMistake?: (id: string) => void;
 }) {
   const [mode, setMode] = useState<"practice" | "ctu">("practice");
   const [picked, setPicked] = useState<Record<string, number>>({});
@@ -42,6 +46,10 @@ export function McqCtuSection({
   const finishCtu = () => {
     setCtuSubmitted(true);
     onSaveScore(currentScore, mcqs.length);
+    mcqs.forEach((q) => {
+      if (picked[q.id] === q.ans) onClearMistake?.(q.id);
+      else if (picked[q.id] !== undefined) onRecordMistake?.(q.id);
+    });
   };
 
   const mins = Math.floor(secondsLeft / 60);
@@ -125,9 +133,13 @@ export function McqCtuSection({
                   <button
                     key={opt}
                     disabled={mode === "ctu" && ctuSubmitted}
-                    onClick={() =>
-                      setPicked((prev) => ({ ...prev, [item.id]: oi }))
-                    }
+                    onClick={() => {
+                      setPicked((prev) => ({ ...prev, [item.id]: oi }));
+                      if (mode === "practice") {
+                        if (oi === item.ans) onClearMistake?.(item.id);
+                        else onRecordMistake?.(item.id);
+                      }
+                    }}
                     className={`px-3 py-2 rounded-lg border text-left text-xs font-semibold cursor-pointer transition ${
                       p === oi
                         ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60"
@@ -299,6 +311,64 @@ export function GlossarySection({ items }: { items: GlossaryItem[] }) {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+export function FlashcardDeck({
+  cards,
+}: {
+  cards: { front: string; back: string; tag: string }[];
+}) {
+  const [idx, setIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  if (!cards.length) return null;
+  const card = cards[idx];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between text-xs text-slate-500">
+        <span>কার্ড {idx + 1} / {cards.length}</span>
+        <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 font-bold">
+          {card.tag}
+        </span>
+      </div>
+
+      <button
+        onClick={() => setFlipped((f) => !f)}
+        className="w-full min-h-[180px] p-6 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900 bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition hover:border-indigo-400"
+      >
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          {flipped ? "উত্তর (ক্লিক করে প্রশ্ন দেখো)" : "প্রশ্ন (ক্লিক করে উত্তর দেখো)"}
+        </span>
+        <div className="text-base sm:text-lg font-bold leading-relaxed">
+          {flipped ? card.back : card.front}
+        </div>
+      </button>
+
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => {
+            setIdx((i) => Math.max(0, i - 1));
+            setFlipped(false);
+          }}
+          disabled={idx === 0}
+          className="px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer"
+        >
+          ← আগের কার্ড
+        </button>
+        <button
+          onClick={() => {
+            setIdx((i) => Math.min(cards.length - 1, i + 1));
+            setFlipped(false);
+          }}
+          disabled={idx === cards.length - 1}
+          className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+        >
+          পরের কার্ড →
+        </button>
       </div>
     </div>
   );
