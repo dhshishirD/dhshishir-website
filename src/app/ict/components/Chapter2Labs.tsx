@@ -12,6 +12,16 @@ export default function Chapter2Labs() {
   const [fileSizeMb, setFileSizeMb] = useState<number>(50);
   const [speedMbps, setSpeedMbps] = useState<number>(10);
 
+  // Mesh Cable Math Practice
+  const [meshN, setMeshN] = useState<number>(6);
+  const [meshAns, setMeshAns] = useState<string>("");
+  const [meshMsg, setMeshMsg] = useState<string | null>(null);
+
+  // Async vs Sync Efficiency Math
+  const [syncBytes, setSyncBytes] = useState<number>(100);
+  const asyncEff = (8 / 10) * 100; // 1 start + 1 stop bit per 8-bit char
+  const syncEff = ((syncBytes * 8) / (syncBytes * 8 + 32)) * 100; // 4-byte header/trailer
+
   // Bandwidth math: 1 MB = 8 Megabits
   const totalMegabits = Math.max(1, fileSizeMb || 1) * 8;
   const seconds = totalMegabits / Math.max(1, speedMbps || 1);
@@ -442,6 +452,83 @@ export default function Chapter2Labs() {
             <div className="text-emerald-600 font-bold">
               সময় = {totalMegabits} ÷ {speedMbps} = {seconds.toFixed(1)} সেকেন্ড!
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Board Exam Math: Mesh Cables & Async vs Sync Efficiency */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="border border-teal-200 dark:border-teal-900 rounded-2xl p-4 bg-teal-50/40 dark:bg-teal-950/20 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-teal-800 dark:text-teal-300">
+              ৪) বোর্ড গণিত: Mesh টপোলজিতে কয়টি তার?
+            </h3>
+            <button
+              onClick={() => {
+                setMeshN(Math.floor(Math.random() * 9) + 4);
+                setMeshAns("");
+                setMeshMsg(null);
+              }}
+              className="px-2.5 py-1 rounded bg-teal-700 text-white text-xs font-bold cursor-pointer"
+            >
+              নতুন অঙ্ক ↻
+            </button>
+          </div>
+          <p className="text-xs">
+            <strong>প্রশ্ন:</strong> একটি Mesh নেটওয়ার্কে{" "}
+            <strong className="font-mono">{meshN}</strong>টি কম্পিউটার যুক্ত করতে মোট কয়টি তার লাগবে? (সূত্র: n(n-1)/2)
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={meshAns}
+              onChange={(e) => setMeshAns(e.target.value)}
+              placeholder="উত্তর লিখো"
+              className="w-28 px-2.5 py-1.5 rounded-lg border bg-white dark:bg-slate-900 font-mono text-xs"
+            />
+            <button
+              onClick={() => {
+                const exp = (meshN * (meshN - 1)) / 2;
+                setMeshMsg(
+                  Number(meshAns) === exp
+                    ? `✅ সঠিক! ${meshN}×(${meshN}-1)/2 = ${exp}টি তার`
+                    : `❌ সঠিক উত্তর: ${meshN}×(${meshN}-1)/2 = ${exp}টি তার`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            >
+              চেক করো
+            </button>
+          </div>
+          {meshMsg && <p className="text-xs font-bold">{meshMsg}</p>}
+        </div>
+
+        <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold">
+              ৫) Async বনাম Sync দক্ষতা (Efficiency)
+            </h3>
+            <input
+              type="number"
+              min={10}
+              max={1000}
+              value={syncBytes}
+              onChange={(e) => setSyncBytes(Math.max(10, Number(e.target.value) || 100))}
+              className="w-20 px-2 py-1 rounded border bg-white dark:bg-slate-900 font-mono text-xs text-center"
+            />
+          </div>
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border text-xs font-mono space-y-1">
+            <div>
+              <strong>Async (10-bit/char):</strong> 8 ÷ 10 ={" "}
+              <span className="text-amber-600 font-bold">{asyncEff.toFixed(1)}%</span>
+            </div>
+            <div>
+              <strong>Sync ({syncBytes}B + 4B header):</strong>{" "}
+              <span className="text-emerald-600 font-bold">{syncEff.toFixed(1)}%</span>
+            </div>
+            <p className="font-sans text-[11px] text-slate-500 pt-1">
+              * তাই বড় ফাইল পাঠাতে Synchronous পদ্ধতি অনেক বেশি কার্যকর।
+            </p>
           </div>
         </div>
       </div>
