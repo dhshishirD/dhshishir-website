@@ -1,4 +1,4 @@
-import { CqQuestion, GlossaryItem, McqQuestion } from "./types";
+import type { CqQuestion, GlossaryItem, McqQuestion } from "./types";
 
 export const CH2_MCQS: McqQuestion[] = [
   {
