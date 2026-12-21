@@ -1,0 +1,380 @@
+"use client";
+
+import React, { useState } from "react";
+
+type GateName = "AND" | "OR" | "NOT" | "NAND" | "NOR" | "XOR";
+
+const GATES: Record<
+  GateName,
+  { eq: string; fn: (a: number, b: number) => number; single?: boolean; story: string }
+> = {
+  AND: {
+    eq: "Y = A · B",
+    fn: (a, b) => a & b,
+    story: "কঠোর দারোয়ান: মা (A) এবং বাবা (B) দুজনই রাজি (1) হলেই বাতি জ্বলবে!",
+  },
+  OR: {
+    eq: "Y = A + B",
+    fn: (a, b) => a | b,
+    story: "সহজ দারোয়ান: যেকোনো একজন রাজি (1) হলেই বাতি জ্বলবে!",
+  },
+  NOT: {
+    eq: "Y = A'",
+    fn: (a) => (a ? 0 : 1),
+    single: true,
+    story: "উল্টো দাদা: সুইচ বন্ধ (0) রাখলে বাতি জ্বলবে (1)!",
+  },
+  NAND: {
+    eq: "Y = (A · B)'",
+    fn: (a, b) => (a & b ? 0 : 1),
+    story: "AND-এর উল্টো: দুজনই 1 হলেই কেবল বাতি নিভবে!",
+  },
+  NOR: {
+    eq: "Y = (A + B)'",
+    fn: (a, b) => (a | b ? 0 : 1),
+    story: "OR-এর উল্টো: দুজনই 0 হলে তবেই বাতি জ্বলবে!",
+  },
+  XOR: {
+    eq: "Y = A ⊕ B",
+    fn: (a, b) => a ^ b,
+    story: "ঝগড়াটে গেট: দুজন আলাদা হলেই বাতি জ্বলবে!",
+  },
+};
+
+export default function Chapter3Labs() {
+  const [bits, setBits] = useState([0, 1, 0, 1]);
+  const [convVal, setConvVal] = useState(25);
+  const [twosA, setTwosA] = useState(12);
+  const [twosB, setTwosB] = useState(5);
+  const [activeGate, setActiveGate] = useState<GateName>("AND");
+  const [inA, setInA] = useState(1);
+  const [inB, setInB] = useState(0);
+
+  // Random Math Practice Generator
+  const [probNum, setProbNum] = useState(19);
+  const [userAns, setUserAns] = useState("");
+  const [checkMsg, setCheckMsg] = useState<string | null>(null);
+
+  const weights = [8, 4, 2, 1];
+  const decimalOut = bits.reduce((acc, b, i) => acc + (b ? weights[i] : 0), 0);
+
+  // Conversion Ladder
+  const safeConv = Math.max(1, Math.min(255, convVal || 1));
+  const ladderRows: { temp: number; q: number; r: number }[] = [];
+  let t = safeConv;
+  while (t > 0) {
+    ladderRows.push({ temp: t, q: Math.floor(t / 2), r: t % 2 });
+    t = Math.floor(t / 2);
+  }
+  const convBin = ladderRows
+    .map((x) => x.r)
+    .reverse()
+    .join("");
+
+  // 2's Complement
+  const safeA = Math.max(1, Math.min(120, twosA || 12));
+  const safeB = Math.max(1, Math.min(120, twosB || 5));
+  const binA = safeA.toString(2).padStart(8, "0");
+  const binB = safeB.toString(2).padStart(8, "0");
+  const onesB = binB
+    .split("")
+    .map((c) => (c === "0" ? "1" : "0"))
+    .join("");
+  const twosBVal = ((parseInt(onesB, 2) + 1) & 0xff)
+    .toString(2)
+    .padStart(8, "0");
+  const twosSum = safeA + parseInt(twosBVal, 2);
+  const res8 = (twosSum & 0xff).toString(2).padStart(8, "0");
+
+  // Gate
+  const gateInfo = GATES[activeGate];
+  const gateOut = gateInfo.fn(inA, inB);
+  const truthRows = gateInfo.single
+    ? [[0], [1]]
+    : [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+      ];
+
+  const expectedBin = probNum.toString(2);
+  const handleCheckPractice = () => {
+    const cleaned = userAns.trim().replace(/\s+/g, "");
+    if (!cleaned) return;
+    if (cleaned === expectedBin) {
+      setCheckMsg(`✅ একদম সঠিক! (${probNum})₁₀ = (${expectedBin})₂`);
+    } else {
+      setCheckMsg(
+        `❌ আরেকটু চেষ্টা করো! সঠিক উত্তর: (${expectedBin})₂`
+      );
+    }
+  };
+  const nextProblem = () => {
+    setProbNum(Math.floor(Math.random() * 55) + 8);
+    setUserAns("");
+    setCheckMsg(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Interactive Binary Bulbs */}
+      <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-950 space-y-4">
+        <h3 className="text-base font-bold">
+          ১) ৪-বিট জাদুর বাল্ব (8 - 4 - 2 - 1)
+        </h3>
+        <div className="grid grid-cols-4 gap-3">
+          {bits.map((bit, i) => (
+            <button
+              key={weights[i]}
+              onClick={() =>
+                setBits((prev) =>
+                  prev.map((v, idx) => (idx === i ? (v ? 0 : 1) : v))
+                )
+              }
+              className={`p-3 rounded-xl border cursor-pointer flex flex-col items-center gap-1 bg-white dark:bg-slate-900 ${
+                bit
+                  ? "border-amber-500 shadow-sm"
+                  : "border-slate-200 dark:border-slate-800 opacity-75"
+              }`}
+            >
+              <span className="text-xs font-mono text-slate-500">
+                মান: {weights[i]}
+              </span>
+              <span className="text-2xl">{bit ? "💡" : "🔌"}</span>
+              <span
+                className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
+                  bit ? "bg-amber-500 text-white" : "text-slate-500"
+                }`}
+              >
+                {bit} ({bit ? "ON" : "OFF"})
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-center gap-6 text-sm font-mono font-bold">
+          <span className="text-indigo-600 dark:text-indigo-400">
+            Binary: {bits.join("")}
+          </span>
+          <span>=</span>
+          <span className="text-emerald-600 dark:text-emerald-400">
+            Decimal: {decimalOut}
+          </span>
+        </div>
+      </div>
+
+      {/* 2. Random Math Practice Generator */}
+      <div className="border border-indigo-200 dark:border-indigo-900 rounded-2xl p-4 sm:p-5 bg-indigo-50/50 dark:bg-indigo-950/20 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-indigo-700 dark:text-indigo-300">
+            ২) অঙ্ক প্র্যাকটিস জেনারেটর (খাতায় করে উত্তর যাচাই করো)
+          </h3>
+          <button
+            onClick={nextProblem}
+            className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+          >
+            নতুন অঙ্ক দাও ↻
+          </button>
+        </div>
+        <p className="text-sm font-semibold">
+          প্রশ্ন: <span className="font-mono">({probNum})₁₀</span> সংখ্যাটিকে Binary-তে রূপান্তর করো:
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={userAns}
+            onChange={(e) => setUserAns(e.target.value)}
+            placeholder="যেমন: 10011"
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-sm"
+          />
+          <button
+            onClick={handleCheckPractice}
+            className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+          >
+            চেক করো
+          </button>
+        </div>
+        {checkMsg && <p className="text-xs font-bold">{checkMsg}</p>}
+      </div>
+
+      {/* 3. Live Division Ladder & 2's Complement */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold">৩) ভাগ-সিঁড়ি ক্যালকুলেটর</h3>
+            <input
+              type="number"
+              min={1}
+              max={255}
+              value={convVal}
+              onChange={(e) => setConvVal(Number(e.target.value))}
+              className="w-20 px-2 py-1 rounded border border-indigo-500 bg-white dark:bg-slate-900 font-mono text-xs font-bold text-center"
+            />
+          </div>
+          <div className="space-y-1 font-mono text-xs">
+            {ladderRows.map((row, idx) => (
+              <div
+                key={idx}
+                className="flex justify-between px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+              >
+                <span>
+                  2 | {row.temp} → {row.q}
+                </span>
+                <span className="font-bold text-emerald-600">
+                  ভাগশেষ = {row.r}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="text-center font-mono text-xs font-bold text-indigo-600">
+            ({safeConv})₁₀ = ({convBin})₂
+          </div>
+        </div>
+
+        <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold">৪) ২-এর পরিপূরক (A - B)</h3>
+            <div className="flex items-center gap-1 font-mono text-xs">
+              <input
+                type="number"
+                min={1}
+                max={120}
+                value={twosA}
+                onChange={(e) => setTwosA(Number(e.target.value))}
+                className="w-12 px-1 py-0.5 rounded border bg-white dark:bg-slate-900 text-center"
+              />
+              <span>-</span>
+              <input
+                type="number"
+                min={1}
+                max={120}
+                value={twosB}
+                onChange={(e) => setTwosB(Number(e.target.value))}
+                className="w-12 px-1 py-0.5 rounded border bg-white dark:bg-slate-900 text-center"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5 font-mono text-xs bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div>
+              +{safeA} (8-bit) = <strong className="text-emerald-600">{binA}</strong>
+            </div>
+            <div>
+              +{safeB} (8-bit) = {binB} → 1&apos;s = {onesB}
+            </div>
+            <div>
+              -{safeB} (2&apos;s) = <strong className="text-rose-600">{twosBVal}</strong>
+            </div>
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-1">
+              যোগফল ={" "}
+              <strong className="text-indigo-600">
+                {res8} ({safeA - safeB})
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. PCB Logic Gate Lab */}
+      <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-950 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold">৫) PCB লজিক গেট সিমুলেটর</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(GATES) as GateName[]).map((name) => (
+              <button
+                key={name}
+                onClick={() => setActiveGate(name)}
+                className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer ${
+                  activeGate === name
+                    ? "bg-indigo-600 text-white font-bold"
+                    : "border border-slate-300 dark:border-slate-700"
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div className="space-y-2">
+            <button
+              onClick={() => setInA((v) => (v ? 0 : 1))}
+              className="w-full flex justify-between px-3 py-2 rounded-lg border bg-white dark:bg-slate-900 font-mono text-xs font-bold cursor-pointer"
+            >
+              <span>ইনপুট A</span>
+              <span className={inA ? "text-emerald-600" : "text-slate-400"}>
+                {inA} ({inA ? "ON" : "OFF"})
+              </span>
+            </button>
+            {!gateInfo.single && (
+              <button
+                onClick={() => setInB((v) => (v ? 0 : 1))}
+                className="w-full flex justify-between px-3 py-2 rounded-lg border bg-white dark:bg-slate-900 font-mono text-xs font-bold cursor-pointer"
+              >
+                <span>ইনপুট B</span>
+                <span className={inB ? "text-emerald-600" : "text-slate-400"}>
+                  {inB} ({inB ? "ON" : "OFF"})
+                </span>
+              </button>
+            )}
+            <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border text-xs">
+              {gateInfo.story}
+            </div>
+          </div>
+
+          <div className="text-center space-y-1">
+            <div className="inline-flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border">
+              <span className="font-mono font-bold text-indigo-600">
+                {activeGate}
+              </span>
+              <span>→</span>
+              <span
+                className={`px-3 py-1 rounded-lg font-mono font-bold ${
+                  gateOut
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-500"
+                }`}
+              >
+                Y = {gateOut}
+              </span>
+            </div>
+            <div className="text-xs font-mono font-bold text-indigo-600">
+              {gateInfo.eq}
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-white dark:bg-slate-900 overflow-hidden text-xs font-mono">
+            <div
+              className={`grid ${
+                gateInfo.single ? "grid-cols-2" : "grid-cols-3"
+              } bg-slate-100 dark:bg-slate-800 py-1 font-bold text-center`}
+            >
+              <div>A</div>
+              {!gateInfo.single && <div>B</div>}
+              <div>Y</div>
+            </div>
+            {truthRows.map((r, ri) => {
+              const match = gateInfo.single
+                ? r[0] === inA
+                : r[0] === inA && r[1] === inB;
+              return (
+                <div
+                  key={ri}
+                  className={`grid ${
+                    gateInfo.single ? "grid-cols-2" : "grid-cols-3"
+                  } py-1 text-center border-t ${
+                    match ? "bg-indigo-50 dark:bg-indigo-950 font-bold text-indigo-600" : ""
+                  }`}
+                >
+                  <div>{r[0]}</div>
+                  {!gateInfo.single && <div>{r[1]}</div>}
+                  <div>{gateInfo.fn(r[0], r[1] ?? 0)}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
