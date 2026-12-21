@@ -55,6 +55,15 @@ export default function Chapter3Labs() {
   const [userAns, setUserAns] = useState("");
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
 
+  // Binary Addition Practice
+  const [binAddA, setBinAddA] = useState(11);
+  const [binAddB, setBinAddB] = useState(13);
+  const [binAddAns, setBinAddAns] = useState("");
+  const [binAddMsg, setBinAddMsg] = useState<string | null>(null);
+
+  // Fractional Decimal -> Binary
+  const [fracDec, setFracDec] = useState<number>(12.625);
+
   // Step-by-Step 2's Complement Practice
   const [tcA, setTcA] = useState(14);
   const [tcB, setTcB] = useState(6);
@@ -491,6 +500,99 @@ export default function Chapter3Labs() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </div>
+
+      {/* 6. Binary Addition Practice & Fractional Decimal -> Binary */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="border border-amber-200 dark:border-amber-900 rounded-2xl p-4 bg-amber-50/40 dark:bg-amber-950/20 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-amber-800 dark:text-amber-300">
+              ৬) বাইনারি যোগ প্র্যাকটিস
+            </h3>
+            <button
+              onClick={() => {
+                setBinAddA(Math.floor(Math.random() * 14) + 5);
+                setBinAddB(Math.floor(Math.random() * 14) + 5);
+                setBinAddAns("");
+                setBinAddMsg(null);
+              }}
+              className="px-2.5 py-1 rounded bg-amber-600 text-white text-xs font-bold cursor-pointer"
+            >
+              নতুন যোগ ↻
+            </button>
+          </div>
+          <p className="text-xs font-mono font-bold">
+            ({binAddA.toString(2)})₂ + ({binAddB.toString(2)})₂ = (?)₂
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={binAddAns}
+              onChange={(e) => setBinAddAns(e.target.value)}
+              placeholder="যেমন: 11000"
+              className="px-3 py-1.5 rounded-lg border bg-white dark:bg-slate-900 font-mono text-xs"
+            />
+            <button
+              onClick={() => {
+                const exp = (binAddA + binAddB).toString(2);
+                setBinAddMsg(
+                  binAddAns.trim() === exp
+                    ? `✅ দারুণ! সঠিক উত্তর (${exp})₂`
+                    : `❌ সঠিক উত্তর: (${exp})₂`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            >
+              চেক করো
+            </button>
+          </div>
+          {binAddMsg && <p className="text-xs font-bold">{binAddMsg}</p>}
+        </div>
+
+        <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold">
+              ৭) ভগ্নাংশ Decimal → Binary
+            </h3>
+            <input
+              type="number"
+              step="0.125"
+              min={0.125}
+              max={63.875}
+              value={fracDec}
+              onChange={(e) => setFracDec(Number(e.target.value) || 12.625)}
+              className="w-24 px-2 py-1 rounded border bg-white dark:bg-slate-900 font-mono text-xs text-center"
+            />
+          </div>
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border text-xs font-mono space-y-1">
+            {(() => {
+              const intPart = Math.floor(Math.max(0, fracDec));
+              let f = Math.max(0, fracDec) - intPart;
+              const steps: string[] = [];
+              let fracBin = "";
+              for (let i = 0; i < 4 && f > 0.0001; i++) {
+                const prod = f * 2;
+                const bit = Math.floor(prod);
+                fracBin += bit;
+                steps.push(`${f.toFixed(3)} × 2 = ${prod.toFixed(3)} → ${bit}`);
+                f = prod - bit;
+              }
+              return (
+                <>
+                  <div>পূর্ণাংশ: ({intPart})₁₀ = ({intPart.toString(2)})₂</div>
+                  {steps.map((s, idx) => (
+                    <div key={idx} className="text-slate-500">
+                      {s}
+                    </div>
+                  ))}
+                  <div className="text-teal-700 dark:text-teal-400 font-bold pt-1">
+                    উত্তর: ({intPart.toString(2)}.{fracBin || "0"})₂
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
