@@ -2,6 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import type { CqQuestion, GlossaryItem, McqQuestion } from "../data/types";
+import {
+  launchConfetti,
+  playCelebrationSound,
+  playCorrectSound,
+  playWrongSound,
+} from "../utils/soundFx";
 
 export function McqCtuSection({
   mcqs,
@@ -46,6 +52,12 @@ export function McqCtuSection({
   const finishCtu = () => {
     setCtuSubmitted(true);
     onSaveScore(currentScore, mcqs.length);
+    if (currentScore / mcqs.length >= 0.75) {
+      playCelebrationSound();
+      launchConfetti();
+    } else {
+      playCorrectSound();
+    }
     mcqs.forEach((q) => {
       if (picked[q.id] === q.ans) onClearMistake?.(q.id);
       else if (picked[q.id] !== undefined) onRecordMistake?.(q.id);
@@ -136,8 +148,13 @@ export function McqCtuSection({
                     onClick={() => {
                       setPicked((prev) => ({ ...prev, [item.id]: oi }));
                       if (mode === "practice") {
-                        if (oi === item.ans) onClearMistake?.(item.id);
-                        else onRecordMistake?.(item.id);
+                        if (oi === item.ans) {
+                          playCorrectSound();
+                          onClearMistake?.(item.id);
+                        } else {
+                          playWrongSound();
+                          onRecordMistake?.(item.id);
+                        }
                       }
                     }}
                     className={`px-3 py-2 rounded-lg border text-left text-xs font-semibold cursor-pointer transition ${
