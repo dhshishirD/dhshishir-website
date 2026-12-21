@@ -101,6 +101,26 @@ export function playPopSound() {
   osc.stop(now + 0.11);
 }
 
+export function stopSpeaking() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export function speakExplanation(text: string) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  const bnVoice =
+    voices.find((v) => v.lang.toLowerCase().startsWith("bn")) ||
+    voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+  if (bnVoice) utter.voice = bnVoice;
+  utter.lang = bnVoice?.lang || "bn-BD";
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+}
+
 export function launchConfetti() {
   if (typeof window === "undefined") return;
   const canvas = document.createElement("canvas");
