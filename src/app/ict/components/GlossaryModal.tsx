@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
-import { Cpu, Sparkles, Wrench, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Cpu, Sparkles, Volume2, VolumeX, Wrench, X } from "lucide-react";
 import type { GlossaryItem } from "../data/types";
-import { playCorrectSound, playPopSound } from "../utils/soundFx";
+import {
+  playCorrectSound,
+  playPopSound,
+  speakExplanation,
+  stopSpeaking,
+} from "../utils/soundFx";
 
 function TopicInteractiveVisual({ term }: { term: string }) {
   const t = term.toLowerCase();
@@ -419,10 +424,31 @@ export default function GlossaryModal({
   item: GlossaryItem;
   onClose: () => void;
 }) {
+  const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const handleSpeak = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+    } else {
+      setSpeaking(true);
+      speakExplanation(
+        `${item.en}, মানে ${item.bn}। সহজ কথায়: ${item.simple} আসল ব্যবহার: ${item.pc} কীভাবে তৈরি হয়: ${item.prod}`
+      );
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+      onClick={() => {
+        stopSpeaking();
+        onClose();
+      }}
     >
       <div
         className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto"
@@ -435,12 +461,35 @@ export default function GlossaryModal({
             </span>
             <h3 className="text-xl font-bold">{item.en}</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleSpeak}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer ${
+                speaking
+                  ? "bg-rose-600 text-white"
+                  : "bg-teal-700 text-white hover:bg-teal-600"
+              }`}
+            >
+              {speaking ? (
+                <>
+                  <VolumeX className="w-3.5 h-3.5" /> থামান
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" /> শুনুন
+                </>
+              )}
+            </button>
+            <button
+              onClick={() => {
+                stopSpeaking();
+                onClose();
+              }}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Topic-Specific Interactive Visual */}
