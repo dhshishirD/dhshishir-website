@@ -14,6 +14,7 @@ import Chapter2Labs from "./components/Chapter2Labs";
 import Chapter3Labs from "./components/Chapter3Labs";
 import {
   CqSection,
+  FlashcardDeck,
   GlossarySection,
   McqCtuSection,
 } from "./components/PracticeEngine";
@@ -26,21 +27,45 @@ const DEFAULT_PROGRESS: AllProgress = {
 
 type TabKey = "lesson" | "lab" | "cq" | "mcq" | "glossary";
 
+type ViewMode = ChapterId | "home" | "mistakes" | "flashcards" | "model-test";
+
 export default function IctMasterclass() {
-  const [activeChapter, setActiveChapter] = useState<ChapterId | "home">(
-    "home"
-  );
+  const [activeChapter, setActiveChapter] = useState<ViewMode>("home");
   const [activeTab, setActiveTab] = useState<TabKey>("lesson");
   const [progress, setProgress] = useState<AllProgress>(DEFAULT_PROGRESS);
+  const [mistakeIds, setMistakeIds] = useState<string[]>([]);
+  const [modelTestBest, setModelTestBest] = useState<number>(0);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("ict_study_progress_v1");
       if (saved) setProgress(JSON.parse(saved));
+      const m = localStorage.getItem("ict_mistakes_v1");
+      if (m) setMistakeIds(JSON.parse(m));
+      const mt = localStorage.getItem("ict_model_test_best_v1");
+      if (mt) setModelTestBest(Number(mt) || 0);
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const updateMistakes = (next: string[]) => {
+    setMistakeIds(next);
+    try {
+      localStorage.setItem("ict_mistakes_v1", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const recordMistake = (id: string) => {
+    if (!mistakeIds.includes(id)) updateMistakes([...mistakeIds, id]);
+  };
+
+  const clearMistake = (id: string) => {
+    if (mistakeIds.includes(id))
+      updateMistakes(mistakeIds.filter((x) => x !== id));
+  };
 
   const updateProgress = (next: AllProgress) => {
     setProgress(next);
@@ -168,6 +193,54 @@ export default function IctMasterclass() {
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 প্রতিটি অধ্যায়ে সহজ পাঠ, ইন্টারঅ্যাক্টিভ ল্যাব, গণিত প্র্যাকটিস, সৃজনশীল (CQ) এবং টাইমারসহ CTU MCQ পরীক্ষা আছে। তোমার স্কোর অটো সেভ থাকবে।
               </p>
+            </div>
+
+            {/* Half-Yearly Exam Toolkit */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <button
+                onClick={() => setActiveChapter("model-test")}
+                className="p-4 rounded-2xl border border-emerald-300 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 text-left space-y-1 cursor-pointer hover:opacity-90"
+              >
+                <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  ⏱️ Half-Yearly Model Test
+                </div>
+                <div className="text-sm font-bold">
+                  Ch 1 ও 3 পূর্ণাঙ্গ পরীক্ষা (২৪ MCQ)
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  সেরা স্কোর: {modelTestBest} / {CH1_MCQS.length + CH3_MCQS.length}
+                </div>
+              </button>
+
+              <button
+                onClick={() => setActiveChapter("mistakes")}
+                className="p-4 rounded-2xl border border-rose-300 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 text-left space-y-1 cursor-pointer hover:opacity-90"
+              >
+                <div className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                  📕 ভুলের খাতা (Mistake Bank)
+                </div>
+                <div className="text-sm font-bold">
+                  ভুল হওয়া প্রশ্ন আবার প্র্যাকটিস
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  বাকি ভুল: {mistakeIds.length}টি
+                </div>
+              </button>
+
+              <button
+                onClick={() => setActiveChapter("flashcards")}
+                className="p-4 rounded-2xl border border-amber-300 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 text-left space-y-1 cursor-pointer hover:opacity-90"
+              >
+                <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                  🃏 ক ও খ Flashcards
+                </div>
+                <div className="text-sm font-bold">
+                  ১ ও ২ মার্কের ছোট সংজ্ঞা রিভিশন
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  মোট {(CH1_CQS.length + CH2_CQS.length + CH3_CQS.length) * 2}টি কার্ড
+                </div>
+              </button>
             </div>
 
             {/* Active Chapters 1, 2, 3 */}
@@ -433,6 +506,8 @@ export default function IctMasterclass() {
                 onSaveScore={(score, total) =>
                   handleSaveScore(currentMeta.id, score, total)
                 }
+                onRecordMistake={recordMistake}
+                onClearMistake={clearMistake}
               />
             )}
 
@@ -440,6 +515,106 @@ export default function IctMasterclass() {
             {activeTab === "glossary" && (
               <GlossarySection items={currentMeta.glossary} />
             )}
+          </div>
+        )}
+
+        {/* MODEL TEST VIEW (CH 1 & 3) */}
+        {activeChapter === "model-test" && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 shadow-sm">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <button
+                onClick={() => setActiveChapter("home")}
+                className="text-xs text-indigo-600 font-semibold cursor-pointer mb-1"
+              >
+                ← ড্যাশবোর্ডে ফিরে যাও
+              </button>
+              <h2 className="text-xl font-bold">
+                ⏱️ Half-Yearly Model Test (Chapter 1 &amp; 3)
+              </h2>
+            </div>
+            <McqCtuSection
+              mcqs={[...CH1_MCQS, ...CH3_MCQS]}
+              bestScore={modelTestBest}
+              onSaveScore={(score) => {
+                if (score >= modelTestBest) {
+                  setModelTestBest(score);
+                  try {
+                    localStorage.setItem("ict_model_test_best_v1", String(score));
+                  } catch {
+                    // ignore
+                  }
+                }
+              }}
+              onRecordMistake={recordMistake}
+              onClearMistake={clearMistake}
+            />
+          </div>
+        )}
+
+        {/* MISTAKE BANK VIEW */}
+        {activeChapter === "mistakes" && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 shadow-sm">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <button
+                onClick={() => setActiveChapter("home")}
+                className="text-xs text-indigo-600 font-semibold cursor-pointer mb-1"
+              >
+                ← ড্যাশবোর্ডে ফিরে যাও
+              </button>
+              <h2 className="text-xl font-bold">
+                📕 ভুলের খাতা (Mistake Bank)
+              </h2>
+            </div>
+            {mistakeIds.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <div className="text-3xl">🎉</div>
+                <div className="font-bold">কোনো ভুল বাকি নেই!</div>
+                <p className="text-xs text-slate-500">
+                  CTU বা প্র্যাকটিসে কোনো MCQ ভুল হলে সেটি অটো এখানে জমা হবে।
+                </p>
+              </div>
+            ) : (
+              <McqCtuSection
+                mcqs={[...CH1_MCQS, ...CH2_MCQS, ...CH3_MCQS].filter((q) =>
+                  mistakeIds.includes(q.id)
+                )}
+                bestScore={0}
+                onSaveScore={() => {}}
+                onRecordMistake={recordMistake}
+                onClearMistake={clearMistake}
+              />
+            )}
+          </div>
+        )}
+
+        {/* FLASHCARDS VIEW */}
+        {activeChapter === "flashcards" && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 shadow-sm">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <button
+                onClick={() => setActiveChapter("home")}
+                className="text-xs text-indigo-600 font-semibold cursor-pointer mb-1"
+              >
+                ← ড্যাশবোর্ডে ফিরে যাও
+              </button>
+              <h2 className="text-xl font-bold">
+                🃏 ক ও খ Flashcards (১ ও ২ মার্কস রিভিশন)
+              </h2>
+            </div>
+            <FlashcardDeck
+              cards={[...CH1_CQS, ...CH2_CQS, ...CH3_CQS].flatMap((cq) => [
+                {
+                  front: `ক) ${cq.parts.ka}`,
+                  back: cq.answers.ka,
+                  tag: `${cq.title} • ১ মার্ক`,
+                },
+                {
+                  front: `খ) ${cq.parts.kha}`,
+                  back: cq.answers.kha,
+                  tag: `${cq.title} • ২ মার্ক`,
+                },
+              ])}
+            />
           </div>
         )}
       </main>
