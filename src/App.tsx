@@ -31,6 +31,7 @@ const CommunicationCoursePage = lazy(() => import('./components/pages/Communicat
 const IeltsVocabPage = lazy(() => import('./components/pages/IeltsVocabPage').then(m => ({ default: m.IeltsVocabPage })));
 const CertificateVerificationPage = lazy(() => import('./components/pages/CertificateVerificationPage').then(m => ({ default: m.CertificateVerificationPage })));
 const AdminExecutiveDashboard = lazy(() => import('./components/admin/AdminExecutiveDashboard').then(m => ({ default: m.AdminExecutiveDashboard })));
+const IctMasterclass = lazy(() => import('./app/ict/IctMasterclass'));
 
 const RouteLoadingSpinner = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 bg-slate-50 text-slate-900 py-20">
@@ -53,11 +54,27 @@ export function App() {
   const [activeMapLocationId, setActiveMapLocationId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isIctMode, setIsIctMode] = useState(false);
 
   // Sync route with browser URL
   const updateRouteFromLocation = () => {
     const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     const hash = window.location.hash.toLowerCase();
+
+    const host = window.location.hostname.toLowerCase();
+    if (host.startsWith('ict.') || path === '/ict' || path.startsWith('/ict/') || hash.startsWith('#/ict')) {
+      setIsIctMode(true);
+      document.title = 'ICT সহজ পাঠ — Private Study Hub';
+      let meta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'robots';
+        document.head.appendChild(meta);
+      }
+      meta.content = 'noindex, nofollow, noarchive';
+      return;
+    }
+    setIsIctMode(false);
 
     // Check pathname first (clean URLs)
     if (path === '/organizations' || path === '/career-pathways' || path === '/career-hub' || path === '/scholarships' || path === '/un-jobs' || path === '/ngo-jobs' || hash.startsWith('#/organizations') || hash.startsWith('#/scholarships')) {
@@ -276,182 +293,190 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  if (isIctMode) {
+    return (
+      <Suspense fallback={<RouteLoadingSpinner />}>
+        <IctMasterclass />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-amber-100 selection:text-amber-900 font-sans antialiased">
       <Navbar currentView={currentView} onNavigate={navigateTo} />
-      
+
       <main>
         <Suspense fallback={<RouteLoadingSpinner />}>
-        {currentView === 'organizations' ? (
-          <OrganizationHubPage
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateHome={() => navigateTo('home')}
-            onNavigateToAtsWithTrack={(_trackPayload) => {
-              navigateTo('tools', 'ats-resume');
-            }}
-          />
-        ) : currentView === 'communication-course' ? (
-          <CommunicationCoursePage
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'ielts-vocab' ? (
-          <IeltsVocabPage
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateHome={() => navigateTo('home')}
-            onNavigateIeltsHub={() => navigateTo('ielts')}
-          />
-        ) : currentView === 'map' ? (
-          <DiplomaticMapPage
-            initialLocationId={activeMapLocationId}
-            onNavigateHome={() => navigateTo('home')}
-            onNavigateDiplomacy={() => navigateTo('diplomacy')}
-            onNavigateDossier={(slug) => navigateTo('diplomacy', slug)}
-            onNavigateFellowship={() => navigateTo('fellowship')}
-          />
-        ) : currentView === 'fellowship' ? (
-          <FellowshipPage
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'diplomacy' ? (
-          activeDossierSlug ? (
-            <DossierDetailPage
-              slug={activeDossierSlug}
-              user={user}
-              onNavigateHome={() => navigateTo('home')}
-              onNavigateDiplomacy={() => navigateTo('diplomacy')}
-              onNavigateDossier={(slug) => navigateTo('diplomacy', slug)}
-              onNavigateToMap={(locId) => navigateTo('map', locId)}
-            />
-          ) : (
-            <DiplomaticHub
-              user={user}
-              onNavigateHome={() => navigateTo('home')}
-              onOpenDossierPage={(slug) => navigateTo('diplomacy', slug)}
-              onNavigateToMap={(locId) => navigateTo('map', locId)}
-            />
-          )
-        ) : currentView === 'ielts' ? (
-          <IeltsHubPage
-            initialToolId={activeIeltsToolId || undefined}
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateDashboard={() => navigateTo('dashboard')}
-          />
-        ) : currentView === 'fluency-lab' ? (
-          <FluencyLabPage
-            user={user}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'tools' ? (
-          isStandaloneTool ? (
-            <StandaloneToolPage
-              toolId={activeToolId}
-              onNavigateHome={() => navigateTo('home')}
-              onSelectTool={(id) => navigateTo('tools', id)}
-            />
-          ) : (
-            <ToolsDirectoryPage
+          {currentView === 'organizations' ? (
+            <OrganizationHubPage
               user={user}
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onNavigateHome={() => navigateTo('home')}
-              onLaunchTool={(id) => navigateTo('tools', id)}
+              onNavigateToAtsWithTrack={(_trackPayload) => {
+                navigateTo('tools', 'ats-resume');
+              }}
             />
-          )
-        ) : currentView === 'leadership' ? (
-          <LeadershipPage
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'blog' ? (
-          activeBlogSlug ? (
-            <BlogPostDetailPage
-              slug={activeBlogSlug}
+          ) : currentView === 'communication-course' ? (
+            <CommunicationCoursePage
+              user={user}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onNavigateHome={() => navigateTo('home')}
-              onNavigateBlog={() => navigateTo('blog')}
-              onNavigatePost={(slug) => navigateTo('blog', slug)}
-              onNavigateTools={(tId) => navigateTo('tools', tId)}
+            />
+          ) : currentView === 'ielts-vocab' ? (
+            <IeltsVocabPage
+              user={user}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onNavigateHome={() => navigateTo('home')}
+              onNavigateIeltsHub={() => navigateTo('ielts')}
+            />
+          ) : currentView === 'map' ? (
+            <DiplomaticMapPage
+              initialLocationId={activeMapLocationId}
+              onNavigateHome={() => navigateTo('home')}
+              onNavigateDiplomacy={() => navigateTo('diplomacy')}
+              onNavigateDossier={(slug) => navigateTo('diplomacy', slug)}
+              onNavigateFellowship={() => navigateTo('fellowship')}
+            />
+          ) : currentView === 'fellowship' ? (
+            <FellowshipPage
+              user={user}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onNavigateHome={() => navigateTo('home')}
+            />
+          ) : currentView === 'diplomacy' ? (
+            activeDossierSlug ? (
+              <DossierDetailPage
+                slug={activeDossierSlug}
+                user={user}
+                onNavigateHome={() => navigateTo('home')}
+                onNavigateDiplomacy={() => navigateTo('diplomacy')}
+                onNavigateDossier={(slug) => navigateTo('diplomacy', slug)}
+                onNavigateToMap={(locId) => navigateTo('map', locId)}
+              />
+            ) : (
+              <DiplomaticHub
+                user={user}
+                onNavigateHome={() => navigateTo('home')}
+                onOpenDossierPage={(slug) => navigateTo('diplomacy', slug)}
+                onNavigateToMap={(locId) => navigateTo('map', locId)}
+              />
+            )
+          ) : currentView === 'ielts' ? (
+            <IeltsHubPage
+              initialToolId={activeIeltsToolId || undefined}
+              user={user}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onNavigateDashboard={() => navigateTo('dashboard')}
+            />
+          ) : currentView === 'fluency-lab' ? (
+            <FluencyLabPage
+              user={user}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onNavigateHome={() => navigateTo('home')}
+            />
+          ) : currentView === 'tools' ? (
+            isStandaloneTool ? (
+              <StandaloneToolPage
+                toolId={activeToolId}
+                onNavigateHome={() => navigateTo('home')}
+                onSelectTool={(id) => navigateTo('tools', id)}
+              />
+            ) : (
+              <ToolsDirectoryPage
+                user={user}
+                onOpenAuthModal={() => setIsAuthModalOpen(true)}
+                onNavigateHome={() => navigateTo('home')}
+                onLaunchTool={(id) => navigateTo('tools', id)}
+              />
+            )
+          ) : currentView === 'leadership' ? (
+            <LeadershipPage
+              onNavigateHome={() => navigateTo('home')}
+            />
+          ) : currentView === 'blog' ? (
+            activeBlogSlug ? (
+              <BlogPostDetailPage
+                slug={activeBlogSlug}
+                onNavigateHome={() => navigateTo('home')}
+                onNavigateBlog={() => navigateTo('blog')}
+                onNavigatePost={(slug) => navigateTo('blog', slug)}
+                onNavigateTools={(tId) => navigateTo('tools', tId)}
+                onNavigateFluency={() => navigateTo('fluency-lab')}
+              />
+            ) : (
+              <BlogPage
+                initialSlug={null}
+                onNavigateHome={() => navigateTo('home')}
+                onSelectPost={(slug) => navigateTo('blog', slug)}
+                onNavigateTools={(tId) => navigateTo('tools', tId)}
+                onNavigateFluency={() => navigateTo('fluency-lab')}
+              />
+            )
+          ) : currentView === 'contact' ? (
+            <ContactPage
+              onNavigateHome={() => navigateTo('home')}
+            />
+          ) : currentView === 'dashboard' ? (
+            <LearnerDashboard
+              user={user}
+              onSignOut={() => {
+                setUser(null);
+                navigateTo('home');
+              }}
+              onNavigateStage={(_stage) => {
+                navigateTo('fluency-lab');
+              }}
+              onNavigateView={navigateTo}
+            />
+          ) : currentView === 'verify' ? (
+            <CertificateVerificationPage
+              onNavigateHome={() => navigateTo('home')}
+            />
+          ) : currentView === 'admin' ? (
+            <AdminExecutiveDashboard
+              onNavigateHome={() => navigateTo('home')}
+              onNavigateFellowship={() => navigateTo('fellowship')}
               onNavigateFluency={() => navigateTo('fluency-lab')}
             />
           ) : (
-            <BlogPage
-              initialSlug={null}
-              onNavigateHome={() => navigateTo('home')}
-              onSelectPost={(slug) => navigateTo('blog', slug)}
-              onNavigateTools={(tId) => navigateTo('tools', tId)}
-              onNavigateFluency={() => navigateTo('fluency-lab')}
-            />
-          )
-        ) : currentView === 'contact' ? (
-          <ContactPage
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'dashboard' ? (
-          <LearnerDashboard
-            user={user}
-            onSignOut={() => {
-              setUser(null);
-              navigateTo('home');
-            }}
-            onNavigateStage={(_stage) => {
-              navigateTo('fluency-lab');
-            }}
-            onNavigateView={navigateTo}
-          />
-        ) : currentView === 'verify' ? (
-          <CertificateVerificationPage
-            onNavigateHome={() => navigateTo('home')}
-          />
-        ) : currentView === 'admin' ? (
-          <AdminExecutiveDashboard
-            onNavigateHome={() => navigateTo('home')}
-            onNavigateFellowship={() => navigateTo('fellowship')}
-            onNavigateFluency={() => navigateTo('fluency-lab')}
-          />
-        ) : (
-          /* UNIFIED HOMEPAGE OVERVIEW */
-          <>
-            <HeroSection onNavigate={navigateTo} />
-            <NationalMediaSection />
-            <FlagshipEcosystemSection onNavigate={navigateTo} />
-            
-            {/* Featured IR Fellowship Academic Spotlight Banner on Homepage */}
-            <section className="py-12 bg-white border border-slate-200 border-y border-teal-200">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="bg-white border border-teal-200 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-                  <div className="space-y-2 text-center md:text-left">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold uppercase tracking-wider">
-                      <GraduationCap className="w-3.5 h-3.5 text-amber-400" /> Open Fellowship in Strategic Studies (OMF-IRSS)
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                      Open Research Fellowship in International Relations & Strategic Studies
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-                      Independent autodidact graduate-level curriculum mastering classical statecraft, UNCLOS maritime law, and post-2024 Bangladesh sovereign diplomacy. Earn verifiable research credentials and download the 400+ page Strategic Handbook.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => navigateTo('fellowship')}
-                    className="px-6 py-3.5 rounded-2xl bg-teal-900 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 cursor-pointer shadow-xs"
-                  >
-                    <span>Explore Research Academy</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </section>
+            /* UNIFIED HOMEPAGE OVERVIEW */
+            <>
+              <HeroSection onNavigate={navigateTo} />
+              <NationalMediaSection />
+              <FlagshipEcosystemSection onNavigate={navigateTo} />
 
-            <ToolsSection onLaunchStandaloneTool={(id) => navigateTo('tools', id)} />
-            <ExperienceSection />
-            <BlogSection />
-            <AboutContactSection />
-          </>
-        )}
+              {/* Featured IR Fellowship Academic Spotlight Banner on Homepage */}
+              <section className="py-12 bg-white border border-slate-200 border-y border-teal-200">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="bg-white border border-teal-200 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
+                    <div className="space-y-2 text-center md:text-left">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold uppercase tracking-wider">
+                        <GraduationCap className="w-3.5 h-3.5 text-amber-400" /> Open Fellowship in Strategic Studies (OMF-IRSS)
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                        Open Research Fellowship in International Relations & Strategic Studies
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+                        Independent autodidact graduate-level curriculum mastering classical statecraft, UNCLOS maritime law, and post-2024 Bangladesh sovereign diplomacy. Earn verifiable research credentials and download the 400+ page Strategic Handbook.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => navigateTo('fellowship')}
+                      className="px-6 py-3.5 rounded-2xl bg-teal-900 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 cursor-pointer shadow-xs"
+                    >
+                      <span>Explore Research Academy</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <ToolsSection onLaunchStandaloneTool={(id) => navigateTo('tools', id)} />
+              <ExperienceSection />
+              <BlogSection />
+              <AboutContactSection />
+            </>
+          )}
         </Suspense>
       </main>
 
