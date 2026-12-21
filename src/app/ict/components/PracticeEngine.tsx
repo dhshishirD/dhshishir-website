@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CqQuestion, GlossaryItem, McqQuestion } from "../data/types";
+import type { CqQuestion, GlossaryItem, McqQuestion } from "../data/types";
 
 export function McqCtuSection({
   mcqs,
